@@ -1,0 +1,22 @@
+FROM ysfetman/bdss-hadoop-spark:4.1.1
+
+USER root
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends python3-notebook && \
+    rm -rf /var/lib/apt/lists/* /var/cache/apt/* && \
+	mkdir -p /usr/share/jupyter/kernels/pyspark35/
+
+RUN wget https://dlcdn.apache.org/spark/spark-3.5.8/spark-3.5.8-bin-hadoop3-scala2.13.tgz && \
+    tar -xzf spark-3.5.8-bin-hadoop3-scala2.13.tgz && \
+    mv spark-3.5.8-bin-hadoop3-scala2.13 /opt/spark35 && \
+    rm spark-3.5.8-bin-hadoop3-scala2.13.tgz && \
+    wget -q "https://repo1.maven.org/maven2/org/apache/datafusion/comet-spark-spark3.5_2.13/0.14.0/comet-spark-spark3.5_2.13-0.14.0.jar" -P /opt/spark35/jars/ && \
+    chown -R spark:spark /opt/spark35 && \
+    chmod -R 775 /opt/spark35
+
+COPY etc/kernel.json /usr/share/jupyter/kernels/pyspark35/
+
+EXPOSE 8000 4040
+
+USER user
+WORKDIR /home/user

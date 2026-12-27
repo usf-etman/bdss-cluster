@@ -1,0 +1,58 @@
+FROM ubuntu:24.04
+
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+      openjdk-17-jre-headless \
+      wget \
+      vim \
+      openssh-server \
+      sudo \
+      netcat-openbsd && \
+    rm -rf /var/lib/apt/lists/* /var/cache/apt/*
+
+RUN export JAVA_HOME=$(dirname $(dirname $(readlink -f $(which java)))) && \
+        echo "JAVA_HOME=$JAVA_HOME" >> /etc/environment
+		 
+RUN useradd hadoop -m -s /bin/bash && echo "hadoop:hadoop" | chpasswd; \
+    usermod -aG sudo hadoop; \
+    echo "hadoop ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers; \
+	\
+    useradd user -m -s /bin/bash && echo "user:user" | chpasswd; \
+    usermod -aG sudo,hadoop user; \
+    echo "user ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers;
+	
+WORKDIR /opt/
+RUN wget https://downloads.apache.org/hadoop/common/hadoop-3.4.2/hadoop-3.4.2.tar.gz && \
+         tar -xvzf hadoop-3.4.2.tar.gz && \
+         mv hadoop-3.4.2 hadoop && \
+         rm -rf hadoop-3.4.2.tar.gz hadoop/share/hadoop/tools/lib/bundle-*.jar hadoop/share/doc && \
+		 rm -rf hadoop/share/hadoop/client/*minicluster* hadoop/share/hadoop/yarn/*catalog-webapp* hadoop/lib/native/libhdfspp.a && \
+		 mkdir -p hadoop/dfs/data hadoop/dfs/name hadoop/dfs/journal && \
+		 chown -R hadoop:hadoop /opt/hadoop && \
+		 chmod -R 775 /opt/hadoop
+
+COPY scripts/*.sh /scripts/
+COPY scripts/sync_conf /usr/bin/
+COPY entrypoint.sh /tmp/
+RUN chmod a+x /scripts/*.sh /usr/bin/sync_conf && \
+    chmod 777 /tmp/entrypoint.sh
+
+EXPOSE 9870 8088 8480
+
+USER hadoop
+RUN ssh-keygen -t rsa -f ~/.ssh/id_rsa -P '' && \
+    cat ~/.ssh/id_rsa.pub >> ~/.ssh/authorized_keys
+
+WORKDIR /opt/hadoop/etc/hadoop/
+COPY etc/core-site.xml etc/hdfs-site.xml etc/yarn-site.xml etc/mapred-site.xml etc/hadoop-env.sh etc/workers .
+
+USER root
+RUN chown -R hadoop:hadoop /opt/hadoop/etc/hadoop/ && \
+    chmod 775 -R /opt/hadoop/etc/hadoop/
+
+USER user
+RUN ssh-keygen -t rsa -f ~/.ssh/id_rsa -P '' && \
+    cat ~/.ssh/id_rsa.pub >> ~/.ssh/authorized_keys
+
+WORKDIR /home/user
+ENTRYPOINT ["/bin/bash", "/tmp/entrypoint.sh"]

@@ -1,0 +1,34 @@
+# copy Hadoop configs
+scp -o StrictHostKeyChecking=no -r /opt/hadoop/etc/hadoop/* worker1:/opt/hadoop/etc/hadoop/
+scp -o StrictHostKeyChecking=no /opt/hadoop/etc/hadoop/hdfs-site.xml /opt/hadoop/etc/hadoop/core-site.xml worker1:/opt/spark/conf/
+scp -o StrictHostKeyChecking=no -r /opt/hadoop/etc/hadoop/* worker2:/opt/hadoop/etc/hadoop/
+scp -o StrictHostKeyChecking=no /opt/hadoop/etc/hadoop/hdfs-site.xml /opt/hadoop/etc/hadoop/core-site.xml worker2:/opt/spark/conf/
+scp -o StrictHostKeyChecking=no -r /opt/hadoop/etc/hadoop/* worker3:/opt/hadoop/etc/hadoop/
+scp -o StrictHostKeyChecking=no /opt/hadoop/etc/hadoop/hdfs-site.xml /opt/hadoop/etc/hadoop/core-site.xml worker3:/opt/spark/conf/
+scp -o StrictHostKeyChecking=no -r /opt/hadoop/etc/hadoop/* worker4:/opt/hadoop/etc/hadoop/
+scp -o StrictHostKeyChecking=no /opt/hadoop/etc/hadoop/hdfs-site.xml /opt/hadoop/etc/hadoop/core-site.xml worker4:/opt/spark/conf/
+scp -o StrictHostKeyChecking=no -r /opt/hadoop/etc/hadoop/* master1:/opt/hadoop/etc/hadoop/
+scp -o StrictHostKeyChecking=no -r /opt/hadoop/etc/hadoop/* master2:/opt/hadoop/etc/hadoop/
+scp -o StrictHostKeyChecking=no -r /opt/hadoop/etc/hadoop/* journalnode1:/opt/hadoop/etc/hadoop/
+scp -o StrictHostKeyChecking=no -r /opt/hadoop/etc/hadoop/* journalnode2:/opt/hadoop/etc/hadoop/
+scp -o StrictHostKeyChecking=no -r /opt/hadoop/etc/hadoop/* journalnode3:/opt/hadoop/etc/hadoop/
+
+# copy Spark configs
+host=$(hostname)
+if [[ "$host" == *worker* ]]; then
+    scp -o StrictHostKeyChecking=no -r /opt/spark/conf/* worker1:/opt/spark/conf/
+	scp -o StrictHostKeyChecking=no -r /opt/spark/conf/* worker2:/opt/spark/conf/
+	scp -o StrictHostKeyChecking=no -r /opt/spark/conf/* worker3:/opt/spark/conf/
+	scp -o StrictHostKeyChecking=no -r /opt/spark/conf/* worker4:/opt/spark/conf/
+fi
+
+# copy Hive configs
+host=$(hostname)
+if [[ "$host" == *hive* ]]; then
+    scp -o StrictHostKeyChecking=no /opt/hive/conf/hive-site.xml worker1:/opt/spark/conf/
+	scp -o StrictHostKeyChecking=no /opt/hive/conf/hive-site.xml worker2:/opt/spark/conf/
+	scp -o StrictHostKeyChecking=no /opt/hive/conf/hive-site.xml worker3:/opt/spark/conf/
+	scp -o StrictHostKeyChecking=no /opt/hive/conf/hive-site.xml worker4:/opt/spark/conf/
+	
+	cp -f /opt/tez/conf/tez-site.xml /opt/hive/conf/
+fi

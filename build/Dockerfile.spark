@@ -1,0 +1,47 @@
+FROM ysfetman/bdss-hadoop-base:3.4.2
+
+USER root
+
+RUN useradd spark -m -s /bin/bash && echo "spark:spark" | chpasswd; \
+    usermod -aG sudo spark; \
+    echo "spark ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers && \
+	usermod -aG sudo,hadoop,spark user
+	
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends python3.12 && \
+    rm -rf /var/lib/apt/lists/* /var/cache/apt/* && \
+    ln -s /usr/bin/python3.12 /usr/bin/python3
+
+WORKDIR /opt/
+RUN wget https://dlcdn.apache.org/spark/spark-4.1.1/spark-4.1.1-bin-hadoop3.tgz && \
+        tar -xvzf spark-4.1.1-bin-hadoop3.tgz && \
+		mv spark-4.1.1-bin-hadoop3 spark && \
+        rm spark-4.1.1-bin-hadoop3.tgz && \
+		mkdir -p /opt/spark/hive/jars && \
+		chown -R spark:spark /opt/spark && \
+		chmod -R 775 /opt/spark
+		
+RUN wget https://dlcdn.apache.org/iceberg/apache-iceberg-1.10.1/apache-iceberg-1.10.1.tar.gz && \
+        tar -xvzf apache-iceberg-1.10.1.tar.gz && \
+		mv apache-iceberg-1.10.1 iceberg && \
+        rm apache-iceberg-1.10.1.tar.gz && \
+		chown -R spark:spark /opt/iceberg && \
+		chmod -R 775 /opt/iceberg
+		
+RUN mvn_jar() { \
+        wget -q "https://repo1.maven.org/maven2/$1/$2/$3/$2-$3.jar" -P /opt/spark/jars/ && \
+        chown spark:spark /opt/spark/jars/$2-$3.jar && \
+        chmod 775 /opt/spark/jars/$2-$3.jar; \
+    }; \
+    mvn_jar org/apache/iceberg          iceberg-spark-runtime-4.0_2.13       1.10.1 && \
+    mvn_jar org/apache/spark            spark-sql-kafka-0-10_2.13            4.1.1  && \
+    mvn_jar org/apache/kafka            kafka-clients                        4.2.0  && \
+    mvn_jar org/apache/spark            spark-token-provider-kafka-0-10_2.13 4.1.1  && \
+    mvn_jar org/apache/commons          commons-pool2                        2.12.0
+
+COPY etc/spark-env.sh etc/spark-defaults.conf etc/hive-site.xml etc/core-site.xml etc/hdfs-site.xml /opt/spark/conf/
+
+EXPOSE 18080
+
+USER user
+WORKDIR /home/user

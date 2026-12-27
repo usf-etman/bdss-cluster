@@ -1,0 +1,45 @@
+FROM ysfetman/bdss-hadoop-base:3.4.2
+
+USER root
+
+RUN useradd hive -m -s /bin/bash && echo "hive:hive" | chpasswd; \
+    usermod -aG sudo hive; \
+    echo "hive ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers && \
+    useradd tez -m -s /bin/bash && echo "tez:tez" | chpasswd; \
+    usermod -aG sudo tez; \
+    echo "tez ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers& \
+    usermod -aG sudo,hadoop,hive,tez user
+
+WORKDIR /opt/
+RUN wget https://archive.apache.org/dist/hive/hive-4.1.0/apache-hive-4.1.0-bin.tar.gz && \
+         tar -xvzf apache-hive-4.1.0-bin.tar.gz && \
+         mv apache-hive-4.1.0-bin hive && \
+		 rm apache-hive-4.1.0-bin.tar.gz && \
+		 chown -R hive:hive /opt/hive && \
+		 chmod -R 775 /opt/hive
+		  
+RUN wget https://dlcdn.apache.org/tez/0.10.5/apache-tez-0.10.5-bin.tar.gz && \
+         tar -xvzf apache-tez-0.10.5-bin.tar.gz && \
+         mv apache-tez-0.10.5-bin tez && \
+		 chown -R tez:tez /opt/tez && \
+		 chmod -R 775 /opt/tez
+
+WORKDIR /opt/tez/lib
+RUN wget https://repo1.maven.org/maven2/commons-collections/commons-collections/3.2.2/commons-collections-3.2.2.jar
+
+WORKDIR /opt/tez
+RUN tar zcvf ../apache-tez-0.10.5-bin.tar.gz *
+		  
+RUN wget -q https://jdbc.postgresql.org/download/postgresql-42.7.4.jar \
+    -O /opt/hive/lib/postgresql.jar
+		  
+RUN export JAVA_HOME=$(dirname $(dirname $(readlink -f $(which java)))) && \
+        echo "JAVA_HOME=$JAVA_HOME" >> /etc/environment
+		
+COPY etc/core-site.xml etc/hdfs-site.xml etc/hive-site.xml etc/hive-env.sh etc/tez-site.xml /opt/hive/conf/
+COPY etc/tez-site.xml /opt/tez/conf/
+
+EXPOSE 10002
+
+USER user
+WORKDIR /home/user

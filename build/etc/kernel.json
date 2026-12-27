@@ -1,0 +1,11 @@
+{
+  "argv": ["python3", "-m", "ipykernel_launcher", "-f", "{connection_file}"],
+  "display_name": "PySpark 3.5 (Comet)",
+  "language": "python",
+  "env": {
+    "SPARK_HOME": "/opt/spark35",
+    "PYSPARK_PYTHON": "python3",
+    "JAVA_HOME": "/usr/lib/jvm/java-17-openjdk-amd64",
+    "PYTHONPATH": "/opt/spark35/python:/opt/spark35/python/lib/py4j-0.10.9.7-src.zip"
+  }
+}
